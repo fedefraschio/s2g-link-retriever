@@ -3,9 +3,10 @@
 Print diagnostic statistics about the structure of the Stack Overflow KG.
 
 Reports the number of questions, how many have an accepted answer, the number
-of so:linkedTo and so:duplicateOf links, their average per question, and the
-share of questions that have at least one of them, also among those with an
-accepted answer. Covers the whole KG, or a single named graph with --graph.
+of so:linkedTo and so:duplicateOf links (and how many connect two posts of the
+analysed graph), their average per question, and the share of questions that
+have at least one of them, also among those with an accepted answer. Covers the
+whole KG, or a single named graph with --graph.
 
 Usage:
     python3 kg_diagnostics.py --endpoint <sparql-endpoint-url>
@@ -32,6 +33,9 @@ QUERIES = {
     "accepted": ("*", "?question a so:QuestionWithAcceptedAnswer"),
     "linkedTo": ("*", "?s so:linkedTo ?t"),
     "duplicateOf": ("*", "?s so:duplicateOf ?t"),
+    # Links whose source and target are both posts of the analysed graph.
+    "linkedTo_internal": ("*", "?s so:linkedTo ?t . ?s a so:Post . ?t a so:Post"),
+    "duplicateOf_internal": ("*", "?s so:duplicateOf ?t . ?s a so:Post . ?t a so:Post"),
     # Questions that are the source of at least one link.
     "outgoing": ("DISTINCT ?question", """\
   ?question a so:Question .
@@ -105,7 +109,11 @@ def print_report(counts, graph=None):
     print(f"  with accepted answer: {counts['accepted']:>12,}  "
           f"({percentage(counts['accepted'], questions)} of questions)")
     print(f"linkedTo links:         {counts['linkedTo']:>12,}")
+    print(f"  both posts in graph:  {counts['linkedTo_internal']:>12,}  "
+          f"({percentage(counts['linkedTo_internal'], counts['linkedTo'])} of linkedTo links)")
     print(f"duplicateOf links:      {counts['duplicateOf']:>12,}")
+    print(f"  both posts in graph:  {counts['duplicateOf_internal']:>12,}  "
+          f"({percentage(counts['duplicateOf_internal'], counts['duplicateOf'])} of duplicateOf links)")
     print()
     print("Average links per question (all questions):")
     print(f"  linkedTo:             {average(counts['linkedTo'], questions):>12}")
